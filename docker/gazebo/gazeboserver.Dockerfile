@@ -18,8 +18,30 @@ RUN apt-get -qq update && rosdep update && \
 ################################# Dependencies ################################
 FROM ${BASE_IMAGE} AS dependencies
 
-# RUN apt-key adv --keyserver keyserver.ubuntu.com --recv-keys A4B469963BF863CC
-RUN apt-get update && apt-get install ffmpeg libsm6 libxext6 -y
+RUN rm -f /etc/apt/sources.list.d/ros2.list && \
+    rm -f /etc/apt/sources.list.d/ros2.sources && \
+    rm -f /etc/apt/sources.list.d/ros2-latest.list && \
+    rm -f /usr/share/keyrings/ros2-latest-archive-keyring.gpg && \
+    rm -f /usr/share/keyrings/ros-archive-keyring.gpg && \
+    rm -f /usr/share/keyrings/ros-archive-keyring.asc && \
+    sed -i -e 's|http://ports.ubuntu.com/ubuntu-ports|https://ports.ubuntu.com/ubuntu-ports|g' \
+           -e 's|http://archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' \
+           -e 's|http://security.ubuntu.com/ubuntu|https://security.ubuntu.com/ubuntu|g' \
+        /etc/apt/sources.list && \
+    rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /var/cache/apt/archives/partial/* && \
+    apt-get clean && \
+    apt-get -o Acquire::Retries=5 update && \
+    apt-get -o Acquire::Retries=5 install -y ca-certificates curl gnupg && \
+    curl -fsSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key | \
+      gpg --dearmor -o /usr/share/keyrings/ros-archive-keyring.gpg && \
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu jammy main" \
+      > /etc/apt/sources.list.d/ros2.list && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN printf 'Acquire::http::Pipeline-Depth "0";\nAcquire::http::No-Cache "true";\nAcquire::BrokenProxy "true";\n' > /etc/apt/apt.conf.d/99fixbadproxy && \
+    rm -rf /var/lib/apt/lists/* && \
+    apt-get -o Acquire::Retries=5 -o Acquire::CompressionTypes::Order::=gz update && \
+    apt-get -o Acquire::Retries=5 install -y ffmpeg libsm6 libxext6
 
 RUN apt install -y lsb-release wget gnupg
 RUN wget https://packages.osrfoundation.org/gazebo.gpg -O /usr/share/keyrings/pkgs-osrf-archive-keyring.gpg

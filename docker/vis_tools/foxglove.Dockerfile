@@ -19,7 +19,33 @@ RUN apt-get -qq update && rosdep update && \
 FROM ${BASE_IMAGE} AS dependencies
 
 # Install Foxglove Deps
-RUN apt-get update && apt-get install -y curl ros-humble-ros2bag ros-humble-rosbag2* ros-humble-foxglove-msgs&& \
+RUN rm -f /etc/apt/sources.list.d/ros2.list && \
+    rm -f /etc/apt/sources.list.d/ros2.sources && \
+    rm -f /etc/apt/sources.list.d/ros2-latest.list && \
+    rm -f /usr/share/keyrings/ros2-latest-archive-keyring.gpg && \
+    rm -f /usr/share/keyrings/ros-archive-keyring.gpg && \
+    rm -f /usr/share/keyrings/ros-archive-keyring.asc && \
+    sed -i -e 's|http://ports.ubuntu.com/ubuntu-ports|https://ports.ubuntu.com/ubuntu-ports|g' \
+           -e 's|http://archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' \
+           -e 's|http://security.ubuntu.com/ubuntu|https://security.ubuntu.com/ubuntu|g' \
+        /etc/apt/sources.list && \
+    rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /var/cache/apt/archives/partial/* && \
+    apt-get clean && \
+    apt-get -o Acquire::Retries=5 update && \
+    apt-get -o Acquire::Retries=5 install -y ca-certificates curl gnupg && \
+    curl -fsSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key | \
+      gpg --dearmor -o /usr/share/keyrings/ros-archive-keyring.gpg && \
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu jammy main" \
+      > /etc/apt/sources.list.d/ros2.list && \
+    rm -rf /var/lib/apt/lists/* && \
+    apt-get -o Acquire::Retries=5 update && \
+    apt-get -o Acquire::Retries=5 install -y \
+      curl \
+      ros-humble-ros2bag \
+      ros-humble-rosbag2 \
+      ros-humble-rosbag2-storage-default-plugins \
+      ros-humble-rosbag2-transport \
+      ros-humble-foxglove-msgs && \
     rm -rf /var/lib/apt/lists/*
 
 # Set up apt repo

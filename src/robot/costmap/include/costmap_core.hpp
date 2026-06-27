@@ -2,20 +2,24 @@
 #define COSTMAP_CORE_HPP_
 
 #include "rclcpp/rclcpp.hpp"
+#include <cmath>
+#include "nav_msgs/msg/occupancy_grid.hpp"
+#include "sensor_msgs/msg/laser_scan.hpp"
 
 namespace robot
 {
 
 class CostmapCore {
   public:
-    // Constructor, we pass in the node's RCLCPP logger to enable logging to terminal
-    explicit CostmapCore(const rclcpp::Logger& logger);
+    nav_msgs::msg::OccupancyGrid buildCostmap(
+      const sensor_msgs::msg::LaserScan::SharedPtr msg, 
+      int width, 
+      int height, 
+      double resolution
+    );
 
-  private:
-    rclcpp::Logger logger_;
-
+    void InflateGrid(nav_msgs::msg::OccupancyGrid &grid);
 };
 
-}  
-
+}
 #endif  
