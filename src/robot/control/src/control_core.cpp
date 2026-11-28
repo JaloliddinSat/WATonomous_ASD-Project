@@ -83,9 +83,9 @@ geometry_msgs::msg::Twist ControlCore::computeCommand(
   if (std::abs(angle_error) > 0.4) {
     cmd.linear.x = 0.0;
   } else if (std::abs(angle_error) > 0.2) {
-    cmd.linear.x = 0.45;
+    cmd.linear.x = 0.5;
   } else {
-    cmd.linear.x = 1;
+    cmd.linear.x = 0.9;
   }
 
   return cmd;
